@@ -19,23 +19,16 @@ import {
   Download,
   Sparkles,
   CheckCircle2,
-  XCircle,
   AlertCircle,
   Clock,
-  RotateCcw,
-  Archive,
   Menu,
   X,
   Image as ImageIcon,
   Table as TableIcon,
   Divide,
   ArrowRight,
-  Users,
   ShieldCheck,
   GraduationCap,
-  ChevronRight,
-  Layers,
-  RefreshCw,
   MessageSquare,
   Send,
 } from 'lucide-react';
@@ -285,13 +278,6 @@ const SOLO_LEVELS = [
   'Extended Abstract',
 ];
 
-const SOLO_MAPPED_LABELS: Record<string, string> = {
-  Unistructural: 'Remember',
-  Multistructural: 'Understand & Apply',
-  Relational: 'Analyze & Evaluate',
-  'Extended Abstract': 'Create',
-};
-
 const MATH_SYMBOLS = [
   '±', '×', '÷', '√', '²', '³', 'π', '≤', '≥', '≠', '°', '∠', '∩', '∪', '∈', '∞', '₱',
 ];
@@ -342,7 +328,7 @@ function largestRemainderRound(values: number[], targetTotal: number): number[] 
 
   const exact = values.map((v) => (v / sum) * targetTotal);
   const floored = exact.map((e) => Math.floor(e));
-  let remainder = targetTotal - floored.reduce((a, b) => a + b, 0);
+  const remainder = targetTotal - floored.reduce((a, b) => a + b, 0);
 
   const indices = exact
     .map((e, i) => ({ i, frac: e - Math.floor(e) }))
@@ -426,20 +412,6 @@ function downloadWordDoc(filename: string, htmlContent: string) {
   URL.revokeObjectURL(url);
 }
 
-function downloadCSV(filename: string, headers: string[], rows: string[][]) {
-  const escape = (val: string) => `"${String(val).replace(/"/g, '""')}"`;
-  const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 /**
  * Gemini API Rewrite Helper (gemini-3-flash-preview with structured JSON output).
  * Falls back to a deterministic smart transformation if no API key is configured.
@@ -450,7 +422,7 @@ async function rewriteQuestionWithAI(
   targetLevel?: string
 ): Promise<Partial<AssessmentItem>> {
   const chosenLevel = targetLevel || item.cognitiveLevel;
-  const apiKey = (window as any).__GEMINI_API_KEY__ || '';
+  const apiKey = (window as unknown as { __GEMINI_API_KEY__?: string }).__GEMINI_API_KEY__ || '';
   if (apiKey) {
     try {
       const prompt = `Rewrite the following educational assessment question into the target question type "${targetType}" and target cognitive level "${chosenLevel}". Return ONLY valid JSON matching the schema. Keep the exact learning objective.\n\nOriginal Stem: ${item.stem}\nOriginal Type: ${item.type}\nOriginal Cognitive Level: ${item.cognitiveLevel}\nOriginal Choices: ${JSON.stringify(item.choices || [])}\nOriginal Answer: ${item.answerKey}\nOriginal Explanation: ${item.explanation}`;
@@ -1039,8 +1011,7 @@ export default function EZItemBank() {
   const [filterCompetency, setFilterCompetency] = useState<string>('ALL');
   const [filterTaxonomy, setFilterTaxonomy] = useState<string>('ALL');
   const [filterCogLevel, setFilterCogLevel] = useState<string>('ALL');
-  // Filter & state helpers
-  const [filterDifficulty, setFilterDifficulty] = useState<string>('ALL');
+  const filterDifficulty = 'ALL';
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1115,7 +1086,7 @@ export default function EZItemBank() {
         setQForm((prev) => ({ ...prev, competencyId: '' }));
       }
     }
-  }, [matchingCompetencies, questionModalOpen]);
+  }, [matchingCompetencies, questionModalOpen, qForm.competencyId]);
 
   const insertIntoStem = (text: string) => {
     const el = stemInputRef.current;
@@ -1355,7 +1326,7 @@ export default function EZItemBank() {
       });
       return next;
     });
-  }, [tosGrade, tosSubject, tosTerm, tosAvailableComps.length]);
+  }, [tosGrade, tosSubject, tosTerm, tosAvailableComps]);
 
   const handleTaxonomySwitch = (tax: TaxonomyType) => {
     setTosTaxonomy(tax);
@@ -1509,7 +1480,7 @@ export default function EZItemBank() {
   const [examGrade, setExamGrade] = useState<GradeLevel>(7);
   const [examSubject, setExamSubject] = useState<string>(subjects[2]?.id || subjects[0]?.id || '');
   const [examTerm, setExamTerm] = useState<Term>('Term 1');
-  const [examDate, setExamDate] = useState(new Date().toISOString().slice(0, 10));
+  const examDate = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [examInstructions, setExamInstructions] = useState(
     'Read each item carefully. Write your answers clearly on your answer sheet. No erasures allowed.'
   );
@@ -1986,7 +1957,6 @@ export default function EZItemBank() {
   ];
 
   const newSuggestionsCount = suggestions.filter((s) => s.status === 'New').length;
-  // ============================================================================
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
@@ -2871,7 +2841,7 @@ export default function EZItemBank() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-slate-600">Global Question Type Mode</label>
-                    <select value={globalTypeMode} onChange={(e) => setGlobalTypeMode(e.target.value as any)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                    <select value={globalTypeMode} onChange={(e) => setGlobalTypeMode(e.target.value as 'ORIGINAL' | QuestionType)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
                       <option value="ORIGINAL">Keep Original Bank Types</option>
                       <option value="Multiple Choice">All Multiple Choice</option>
                       <option value="Identification">All Identification</option>
