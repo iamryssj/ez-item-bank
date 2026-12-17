@@ -19,23 +19,16 @@ import {
   Download,
   Sparkles,
   CheckCircle2,
-  XCircle,
   AlertCircle,
   Clock,
-  RotateCcw,
-  Archive,
   Menu,
   X,
   Image as ImageIcon,
   Table as TableIcon,
   Divide,
   ArrowRight,
-  Users,
   ShieldCheck,
   GraduationCap,
-  ChevronRight,
-  Layers,
-  RefreshCw,
   MessageSquare,
   Send,
 } from 'lucide-react';
@@ -298,15 +291,6 @@ const BLOOMS_SHORT_LABELS: Record<string, string> = {
   Creating: 'Create',
 };
 
-const SOLO_MAPPED_LABELS: Record<string, string> = {
-  Remembering: '(Unistructural)',
-  Understanding: '(Multistructural)',
-  Applying: 'Relational',
-  Analyzing: 'Relational',
-  Evaluating: 'Extended Abstract',
-  Creating: 'Extended Abstract',
-};
-
 const DEFAULT_BLOOMS_PERCENTS: Record<string, number> = {
   Remembering: 15,
   Understanding: 25,
@@ -422,20 +406,6 @@ function downloadWordDoc(filename: string, htmlContent: string) {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename.endsWith('.doc') ? filename : `${filename}.doc`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
-function downloadCSV(filename: string, headers: string[], rows: string[][]) {
-  const escape = (val: string) => `"${String(val).replace(/"/g, '""')}"`;
-  const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -1041,7 +1011,8 @@ export default function EZItemBank() {
   const [filterCompetency, setFilterCompetency] = useState<string>('ALL');
   const [filterTaxonomy, setFilterTaxonomy] = useState<string>('ALL');
   const [filterCogLevel, setFilterCogLevel] = useState<string>('ALL');
-  const [filterDifficulty, setFilterDifficulty] = useState<string>('ALL');
+  // Filter & state helpers
+  const [filterDifficulty] = useState<string>('ALL');
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1510,7 +1481,7 @@ export default function EZItemBank() {
   const [examGrade, setExamGrade] = useState<GradeLevel>(7);
   const [examSubject, setExamSubject] = useState<string>(subjects[2]?.id || subjects[0]?.id || '');
   const [examTerm, setExamTerm] = useState<Term>('Term 1');
-  const [examDate, setExamDate] = useState(new Date().toISOString().slice(0, 10));
+  const [examDate] = useState(new Date().toISOString().slice(0, 10));
   const [examInstructions, setExamInstructions] = useState(
     'Read each item carefully. Write your answers clearly on your answer sheet. No erasures allowed.'
   );
@@ -2070,9 +2041,7 @@ export default function EZItemBank() {
           <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
             {navItems
               .filter((item) => item.show)
-              .map((item) => {
-                const Icon = item.icon;
-                return (
+              .map((item) => (
                 <button
                   key={item.id}
                   onClick={() => {
@@ -2086,7 +2055,7 @@ export default function EZItemBank() {
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon size={17} />
+                    {React.createElement(item.icon, { size: 17 })}
                     {item.label}
                   </span>
                   {item.id === 'verification' && pendingCount > 0 && (
@@ -2100,8 +2069,7 @@ export default function EZItemBank() {
                     </span>
                   )}
                 </button>
-                );
-              })}
+              ))}
           </nav>
 
           <div className="p-3 border-t border-slate-200 bg-slate-50">
