@@ -19,16 +19,23 @@ import {
   Download,
   Sparkles,
   CheckCircle2,
+  XCircle,
   AlertCircle,
   Clock,
+  RotateCcw,
+  Archive,
   Menu,
   X,
   Image as ImageIcon,
   Table as TableIcon,
   Divide,
   ArrowRight,
+  Users,
   ShieldCheck,
   GraduationCap,
+  ChevronRight,
+  Layers,
+  RefreshCw,
   MessageSquare,
   Send,
 } from 'lucide-react';
@@ -278,6 +285,13 @@ const SOLO_LEVELS = [
   'Extended Abstract',
 ];
 
+const SOLO_MAPPED_LABELS: Record<string, string> = {
+  Unistructural: 'Remember',
+  Multistructural: 'Understand & Apply',
+  Relational: 'Analyze & Evaluate',
+  'Extended Abstract': 'Create',
+};
+
 const MATH_SYMBOLS = [
   '±', '×', '÷', '√', '²', '³', 'π', '≤', '≥', '≠', '°', '∠', '∩', '∪', '∈', '∞', '₱',
 ];
@@ -406,6 +420,20 @@ function downloadWordDoc(filename: string, htmlContent: string) {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename.endsWith('.doc') ? filename : `${filename}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function downloadCSV(filename: string, headers: string[], rows: string[][]) {
+  const escape = (val: string) => `"${String(val).replace(/"/g, '""')}"`;
+  const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -1012,7 +1040,7 @@ export default function EZItemBank() {
   const [filterTaxonomy, setFilterTaxonomy] = useState<string>('ALL');
   const [filterCogLevel, setFilterCogLevel] = useState<string>('ALL');
   // Filter & state helpers
-  const [filterDifficulty] = useState<string>('ALL');
+  const [filterDifficulty, setFilterDifficulty] = useState<string>('ALL');
   const [filterType, setFilterType] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1481,7 +1509,7 @@ export default function EZItemBank() {
   const [examGrade, setExamGrade] = useState<GradeLevel>(7);
   const [examSubject, setExamSubject] = useState<string>(subjects[2]?.id || subjects[0]?.id || '');
   const [examTerm, setExamTerm] = useState<Term>('Term 1');
-  const [examDate] = useState(new Date().toISOString().slice(0, 10));
+  const [examDate, setExamDate] = useState(new Date().toISOString().slice(0, 10));
   const [examInstructions, setExamInstructions] = useState(
     'Read each item carefully. Write your answers clearly on your answer sheet. No erasures allowed.'
   );
